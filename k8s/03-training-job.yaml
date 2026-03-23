@@ -1,0 +1,31 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: fedex-training-job
+  namespace: fedex-forecasting
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      containers:
+      - name: training
+        image: fedex-training:latest
+        imagePullPolicy: IfNotPresent
+        envFrom:
+          - configMapRef:
+              name: fedex-config
+        volumeMounts:
+        - name: model-storage
+          mountPath: /app/results
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1000m"
+          limits:
+            memory: "4Gi"
+            cpu: "2000m"
+      restartPolicy: Never
+      volumes:
+      - name: model-storage
+        persistentVolumeClaim:
+          claimName: fedex-model-storage

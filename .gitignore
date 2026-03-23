@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Machine learning artefacts — do NOT commit large model files
+results/models/*.pth
+results/models/scaler.pkl
+results/fedex_live_data.csv
+results/api_live_data.csv
+
+# Logs
+logs/
+
+# Test / coverage
+.coverage
+htmlcov/
+coverage.xml
+.pytest_cache/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+
+# macOS
+.DS_Store
+
+# Secrets
+.env
+*.env.local
+
+# Docker
+docker/docker-compose.override.yml

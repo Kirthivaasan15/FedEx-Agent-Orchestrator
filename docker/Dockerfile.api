@@ -1,0 +1,42 @@
+# Multi-stage build for the FastAPI inference backend
+FROM python:3.11-slim AS builder
+
+WORKDIR /build
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --user --no-cache-dir -r requirements.txt
+
+# ---- Runtime image --------------------------------------------------------
+FROM python:3.11-slim
+
+# Non-root user for security
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -u 1000 apiuser \
+    && mkdir -p /app/results/models /app/logs \
+    && chown -R apiuser:apiuser /app
+
+WORKDIR /app
+
+COPY --from=builder /root/.local /home/apiuser/.local
+COPY --chown=apiuser:apiuser src/     ./src/
+COPY --chown=apiuser:apiuser config/  ./config/
+COPY --chown=apiuser:apiuser frontend/ ./frontend/
+COPY --chown=apiuser:apiuser results/models/ ./results/models/
+COPY --chown=apiuser:apiuser results/fedex_live_data.csv ./results/
+COPY --chown=apiuser:apiuser api.py   .
+
+ENV PATH=/home/apiuser/.local/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    ENV=production
+
+USER apiuser
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+
+EXPOSE 8000
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]

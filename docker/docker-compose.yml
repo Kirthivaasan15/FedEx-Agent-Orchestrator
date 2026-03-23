@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  # ── Training job (run once, then removed) ──────────────────────────────────
+  training:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.training
+    container_name: fedex-training
+    environment:
+      - ENV=production
+    volumes:
+      - model-data:/app/results
+      - ../logs:/app/logs
+    networks:
+      - fedex-network
+    profiles:
+      - training   # docker-compose --profile training up training
+
+  # ── FastAPI backend ────────────────────────────────────────────────────────
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    container_name: fedex-api
+    ports:
+      - "8000:8000"
+    environment:
+      - ENV=production
+    volumes:
+      - model-data:/app/results/models:ro   # read-only access to trained models
+      - ../logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - fedex-network
+
+  # ── Streamlit dashboard ────────────────────────────────────────────────────
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.app
+    container_name: fedex-app
+    ports:
+      - "8501:8501"
+    environment:
+      - ENV=production
+      - API_URL=http://api:8000   # override app.api_url at runtime
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - fedex-network
+
+networks:
+  fedex-network:
+    driver: bridge
+
+volumes:
+  model-data:
+    driver: local

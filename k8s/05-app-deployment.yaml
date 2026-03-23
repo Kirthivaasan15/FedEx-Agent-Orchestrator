@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fedex-app
+  namespace: fedex-forecasting
+  labels:
+    app: fedex-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: fedex-app
+  template:
+    metadata:
+      labels:
+        app: fedex-app
+    spec:
+      containers:
+      - name: app
+        image: fedex-app:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8501
+        env:
+        - name: API_URL
+          value: "http://fedex-api-service:8000"
+        envFrom:
+        - configMapRef:
+            name: fedex-config
+        livenessProbe:
+          httpGet:
+            path: /_stcore/health
+            port: 8501
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fedex-app-service
+  namespace: fedex-forecasting
+spec:
+  selector:
+    app: fedex-app
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8501
+  type: LoadBalancer

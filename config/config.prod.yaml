@@ -1,0 +1,12 @@
+api:
+  host: "0.0.0.0"
+  reload: false
+  workers: 4
+
+app:
+  api_url: "http://api:8000"   # Docker internal service name
+
+logging:
+  level: "INFO"
+  file:
+    enabled: true

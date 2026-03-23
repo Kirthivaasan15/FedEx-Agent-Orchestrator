@@ -1,0 +1,28 @@
+# One-off training container — run once to initialise model artefacts
+FROM python:3.11-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -u 1000 trainer \
+    && mkdir -p /app/results /app/logs \
+    && chown -R trainer:trainer /app
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt && rm requirements.txt
+
+COPY --chown=trainer:trainer src/     ./src/
+COPY --chown=trainer:trainer config/  ./config/
+COPY --chown=trainer:trainer main.py  .
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    ENV=production
+
+USER trainer
+
+# Model artefacts are written here — mount as a volume for persistence
+VOLUME ["/app/results"]
+
+CMD ["python", "main.py"]

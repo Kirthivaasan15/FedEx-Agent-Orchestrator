@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fedex-model-storage
+  namespace: fedex-forecasting
+spec:
+  accessModes:
+    - ReadWriteMany  # Allows multiple pods to read the models simultaneously
+  resources:
+    requests:
+      storage: 5Gi
